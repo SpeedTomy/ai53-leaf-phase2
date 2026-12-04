@@ -42,37 +42,55 @@ La version du modèle figure dans chaque réponse pour savoir quel modèle a pro
 
 ### Checkpoint 3 · Evidence
 
-- Local branch:
-- Local commit SHA:
-- Local API test count:
-- Actions run source (`main`, `PULL REQUEST` or `UNAVAILABLE`):
-- Actions run URL:
-- `tests` job status:
-- `docker-build` job status:
+- Local branch: `main`
+- Local commit SHA: `aa4c508c7de1549795109bde69c92acf95469277`
+- Local API test count: 7 passed
+- Actions run source (`main`, `PULL REQUEST` or `UNAVAILABLE`): `main`
+- Actions run URL: <https://github.com/SpeedTomy/ai53-leaf-phase2/actions/runs/47340908342>
+- `tests` job status: `PASS`
+- `docker-build` job status: `PASS`
 - Container smoke result or first failed CI step:
+
+```text
+PASS GET /ready (model_version=phase1-reference-v1)
+PASS GET /health
+PASS POST /predict (label=angular_leaf_spot, model_version=phase1-reference-v1)
+```
+
+Pull request : <https://github.com/SpeedTomy/ai53-leaf-phase2/pull/1>, dont les deux jobs étaient déjà au vert avant la fusion.
 
 For the two job statuses, use `PASS`, `FAIL`, `PENDING`, `SKIPPED`, `CANCELLED` or `UNAVAILABLE`. Use `SKIPPED` when Actions shows that a job was skipped. Use `UNAVAILABLE` for missing CI evidence.
 
 ### Question 3 · Explanation
 
-Answer:
+Answer: `needs: tests` impose un ordre et une condition : le job `docker-build` ne démarre que si le job `tests` a réussi. Si un test échoue, la construction de l'image est ignorée (`SKIPPED`), et on ne produit donc jamais d'image à partir d'un code qui ne passe pas ses tests.
+
+Le run de la pull request teste une fusion d'essai de la branche avec l'état de `main` à ce moment-là. Après la fusion, `main` pointe vers un nouveau commit, le commit de fusion, avec un autre SHA. D'autres changements auraient aussi pu arriver sur `main` entre-temps. C'est ce commit exact qui sera livré, donc c'est son propre run qu'il faut vérifier, pour que la version déployée soit celle validée par la CI.
 
 ## Milestone 4 · Verify a staging release
 
 ### Checkpoint 4 · Evidence
 
-- Mode (`RENDER` or `LOCAL`):
-- Target URL:
-- Tested commit SHA:
-- Expected model version from Checkpoint 1:
-- Observed model version from `/ready` (`UNAVAILABLE` if it returned none):
-- Smoke check result (`PASS` or `FAIL`):
-- First error, if any:
-- Earlier Render attempt, if switching to local (URL if available and reason for switching):
+- Mode (`RENDER` or `LOCAL`): `LOCAL`
+- Target URL: <http://127.0.0.1:8000>
+- Tested commit SHA: `aa4c508c7de1549795109bde69c92acf95469277` (identique au Checkpoint 3, `git status --short` vide)
+- Expected model version from Checkpoint 1: `phase1-reference-v1`
+- Observed model version from `/ready` (`UNAVAILABLE` if it returned none): `phase1-reference-v1`
+- Smoke check result (`PASS` or `FAIL`): `PASS`
+- First error, if any: aucune
+- Earlier Render attempt, if switching to local (URL if available and reason for switching): aucune tentative Render ; la validation locale a été choisie directement.
+
+```text
+PASS GET /ready (model_version=phase1-reference-v1)
+PASS GET /health
+PASS POST /predict (label=angular_leaf_spot, model_version=phase1-reference-v1)
+```
 
 ### Question 4 · Explanation
 
-Answer:
+Answer: Non, je n'approuverais pas ce déploiement. Un `/health` à 200 prouve seulement que le serveur répond, pas qu'il sert le bon modèle. Une version inattendue signifie que les prédictions ne viennent pas du modèle validé au Checkpoint 1 : la livraison ne correspond pas à ce qui a été testé.
+
+Je vérifierais d'abord ce qui est réellement déployé : la version renvoyée par `/ready` et le SHA du commit déployé, à comparer avec les Checkpoints 1 et 3. Les causes probables sont une mauvaise branche ou un ancien déploiement, une image construite à partir d'un autre commit, ou un fichier `model/bean-cnn.onnx` remplacé. Les journaux de démarrage aident à confirmer quel modèle a été chargé. Tant que la version ne correspond pas, je garderais en service la version précédente validée, en revenant en arrière si nécessaire.
 
 ## Milestone 5 · Compare input distributions
 
