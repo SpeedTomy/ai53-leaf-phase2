@@ -100,11 +100,18 @@ Fill each row from its own `summary.json`. Use the file from the CURRENT report 
 
 | Batch | Reference mean (`reference_mean`) | Batch mean (`current_mean`) | Method | Score | Threshold | Result (`DRIFT` or `NO DRIFT`) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CURRENT` | | | | | | |
-| `SHIFTED` | | | | | | |
+| `CURRENT` | 0.4724440528104574 | 0.47574189751633994 | K-S p_value | 0.8079631540901643 | 0.05 | NO DRIFT |
+| `SHIFTED` | 0.4724440528104574 | 0.16466240836601304 | K-S p_value | 1.6911233892144742e-17 | 0.05 | DRIFT |
 
-- Final full test count:
+- Final full test count: 9 passed
 
 ### Question 5 · Explanation
 
-Answer:
+Answer: Evidently compare les deux distributions de luminosité avec le test de Kolmogorov-Smirnov. Le score est une p-value : la probabilité d'observer un écart au moins aussi grand si les deux lots venaient de la même distribution. Une dérive est signalée lorsque cette p-value est inférieure ou égale au seuil de 0,05.
+
+- **CURRENT** : p = 0,81, au-dessus de 0,05. Rien n'indique que la distribution a changé, ce que confirment des moyennes presque identiques (0,476 contre 0,472). Résultat : `NO DRIFT`. Aucune caractéristique n'est en dérive, donc 0 % des caractéristiques, sous le seuil de 0,5 du rapport HTML.
+- **SHIFTED** : p ≈ 1,7 × 10⁻¹⁷, très en dessous de 0,05. Les photos sont environ trois fois plus sombres (moyenne 0,165 contre 0,472). Résultat : `DRIFT`. L'unique caractéristique étant en dérive, 100 % des caractéristiques le sont, au-dessus du seuil de 0,5.
+
+Dans la réalité, une telle baisse de luminosité pourrait venir de photos prises en fin de journée, à l'ombre, sous un ciel couvert ou en intérieur. Elle pourrait aussi venir d'un nouvel appareil ou d'une application avec un autre réglage d'exposition, ou d'un changement dans la chaîne de traitement des images, par exemple une compression ou une conversion modifiée.
+
+La dérive porte uniquement sur les entrées : elle montre que les photos ont changé, pas que le modèle se trompe davantage. Le modèle renvoie toujours une classe avec une confiance, même lorsqu'il a tort. Pour mesurer l'accuracy, il faut comparer ses prédictions aux vraies classes, donc disposer de photos récentes étiquetées par une personne compétente. Sans ces étiquettes, on sait que les données ont changé, mais pas si les performances ont baissé.
